@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CourtVision AI — Badminton Footwork Analytics</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      background: radial-gradient(circle at top right, #064e3b 0%, #090d16 45%, #05080f 100%);
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(52, 211, 153, 0.16);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
+    }
+    .tab-btn {
+      transition: all 0.2s ease;
+      border-bottom: 2px solid transparent;
+    }
+    .tab-active {
+      border-bottom: 2px solid #10b981;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="border-b border-emerald-900/40 bg-slate-950/70 backdrop-blur-md px-6 py-4 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-extrabold text-xl shadow-lg shadow-emerald-500/20">
+          🏸
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-extrabold tracking-tight text-white">CourtVision <span class="text-emerald-400">Badminton AI</span></h1>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">YOLOv8</span>
+          </div>
+          <p class="text-xs text-slate-400">6-Corner Footwork Detection, Court Heatmap & Tactical Movement Engine</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span class="text-xs px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Local Inference Active
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Dashboard Grid -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- LEFT COLUMN: Video Upload + Zone Distribution -->
+    <section class="lg:col-span-4 space-y-6">
+
+      <!-- Upload Card -->
+      <div class="panel rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400">1. Match Video Input</h2>
+          <span class="text-[11px] text-slate-400">Behind-Court View</span>
+        </div>
+
+        <label id="drop-zone" class="group flex flex-col items-center justify-center border-2 border-dashed border-slate-700 hover:border-emerald-400 bg-slate-900/50 hover:bg-emerald-950/20 rounded-xl p-7 text-center cursor-pointer transition">
+          <div class="w-12 h-12 rounded-full bg-slate-800 group-hover:bg-emerald-500/20 flex items-center justify-center mb-3 transition">
+            <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+          <span id="file-label" class="text-sm font-semibold text-slate-200">Drop singles rally clip or browse</span>
+          <span class="text-xs text-slate-500 mt-1">MP4, MOV, AVI or MKV • Processed locally</span>
+          <input id="video-input" type="file" accept="video/*" class="hidden" />
+        </label>
+
+        <button id="analyze-btn" class="mt-4 w-full bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-bold py-3 rounded-xl shadow-lg shadow-emerald-500/20 transition disabled:opacity-35 disabled:cursor-not-allowed" disabled>
+          Analyze Footwork
+        </button>
+
+        <!-- Processing Status -->
+        <div id="loader" class="hidden mt-4 p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30 flex items-center gap-3">
+          <div class="w-5 h-5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin shrink-0"></div>
+          <div class="text-xs">
+            <p class="font-semibold text-emerald-300">Analyzing player movements...</p>
+            <p class="text-slate-400 mt-0.5">Detecting 6 court corners & generating heatmap</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6-Corner Breakdown Card -->
+      <div class="panel rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400">2. Court Zone Dwell Time</h2>
+          <a id="csv-link" href="/outputs/evaluation/per_frame.csv" download class="text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition">
+            ⬇ Export CSV
+          </a>
+        </div>
+
+        <div id="zone-bars" class="space-y-3.5 text-xs">
+          <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-slate-400 text-center">
+            Upload a match clip to view time spent in Forehand/Backhand Front, Mid-Sides, and Back Corners.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Insights, KPIs & Interactive Media Viewer -->
+    <section class="lg:col-span-8 space-y-6">
+
+      <!-- AI Coaching Insight Banner -->
+      <div class="panel rounded-2xl p-5 border-l-4 border-l-emerald-400 flex items-start gap-4">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 font-bold">
+          AI
+        </div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-emerald-400">Automated Tactical Summary</p>
+          <p id="insight-text" class="text-sm text-slate-200 mt-1 leading-relaxed">
+            Ready for analysis. Select a singles clip filmed from behind the court to track 6-corner footwork coverage, recovery transitions, and spatial court density.
+          </p>
+        </div>
+      </div>
+
+      <!-- 4 KPI Stat Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="panel rounded-xl p-4">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Clip Duration</p>
+          <p id="kpi-duration" class="text-xl font-extrabold text-white mt-1">--</p>
+        </div>
+        <div class="panel rounded-xl p-4">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Mean Confidence</p>
+          <p id="kpi-conf" class="text-xl font-extrabold text-emerald-400 mt-1">--</p>
+        </div>
+        <div class="panel rounded-xl p-4">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Corner Transitions</p>
+          <p id="kpi-changes" class="text-xl font-extrabold text-teal-300 mt-1">--</p>
+        </div>
+        <div class="panel rounded-xl p-4">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Frames Tracked</p>
+          <p id="kpi-frames" class="text-xl font-extrabold text-white mt-1">--</p>
+        </div>
+      </div>
+
+      <!-- Multi-View Analytics Stage -->
+      <div class="panel rounded-2xl overflow-hidden">
+        <div class="flex border-b border-slate-800 bg-slate-900/60 overflow-x-auto">
+          <button onclick="switchTab('video')" id="tab-video" class="tab-btn tab-active px-5 py-3.5 text-xs font-bold uppercase tracking-wider whitespace-nowrap">
+            🎥 Annotated Video
+          </button>
+          <button onclick="switchTab('heatmap')" id="tab-heatmap" class="tab-btn px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-white whitespace-nowrap">
+            🔥 Court Heatmap
+          </button>
+          <button onclick="switchTab('zone_time')" id="tab-zone_time" class="tab-btn px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-white whitespace-nowrap">
+            📊 Zone Time
+          </button>
+          <button onclick="switchTab('timeline')" id="tab-timeline" class="tab-btn px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-white whitespace-nowrap">
+            📈 Rally Timeline
+          </button>
+          <button onclick="switchTab('transitions')" id="tab-transitions" class="tab-btn px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-white whitespace-nowrap">
+            🔄 Transition Matrix
+          </button>
+        </div>
+
+        <div class="p-6 bg-slate-950/70 flex flex-col items-center justify-center min-h-[410px]">
+          <video id="result-video" controls class="hidden max-h-[440px] w-full rounded-xl border border-slate-800 shadow-xl"></video>
+          <img id="result-img" src="/outputs/evaluation/result.jpg" alt="Footwork Detection Preview" class="max-h-[440px] rounded-xl border border-slate-800 object-contain shadow-xl" />
+          <p id="stage-caption" class="text-xs text-slate-400 mt-3">Sample YOLOv8 6-corner detection preview. Upload a video on the left to run live inference.</p>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById('video-input');
+    const dropZone = document.getElementById('drop-zone');
+    const analyzeBtn = document.getElementById('analyze-btn');
+    const loader = document.getElementById('loader');
+    const videoEl = document.getElementById('result-video');
+    const imgEl = document.getElementById('result-img');
+    const captionEl = document.getElementById('stage-caption');
+
+    const captions = {
+      video: 'Frame-by-frame YOLOv8 bounding box overlay with 6-corner footwork classification.',
+      heatmap: 'Spatial court occupancy heatmap overlaid on the match court perspective.',
+      zone_time: 'Smoothed cumulative time (in seconds) spent across each badminton court corner.',
+      timeline: 'Chronological step-chart tracking player movement across court zones over time.',
+      transitions: 'Corner-to-corner transition frequency matrix highlighting recovery footwork patterns.'
+    };
+
+    let mediaSources = {
+      video: null,
+      heatmap: '/outputs/evaluation/heatmap.png',
+      zone_time: '/outputs/evaluation/zone_time.png',
+      timeline: '/outputs/evaluation/timeline.png',
+      transitions: '/outputs/evaluation/transitions.png'
+    };
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('tab-active');
+        b.classList.add('text-slate-400');
+      });
+      const active = document.getElementById(`tab-${tab}`);
+      active.classList.add('tab-active');
+      active.classList.remove('text-slate-400');
+      captionEl.textContent = captions[tab];
+
+      if (tab === 'video' && mediaSources.video) {
+        imgEl.classList.add('hidden');
+        videoEl.classList.remove('hidden');
+        videoEl.src = mediaSources.video;
+      } else {
+        videoEl.classList.add('hidden');
+        imgEl.classList.remove('hidden');
+        imgEl.src = `${mediaSources[tab] || '/outputs/evaluation/result.jpg'}?t=${Date.now()}`;
+      }
+    }
+
+    function handleFileSelect(file) {
+      if (!file) return;
+      document.getElementById('file-label').textContent = `Selected: ${file.name}`;
+      analyzeBtn.disabled = false;
+    }
+
+    fileInput.addEventListener('change', (e) => handleFileSelect(e.target.files[0]));
+
+    // Drag & Drop support
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-emerald-400'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-emerald-400'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-emerald-400');
+      if (e.dataTransfer.files.length) {
+        fileInput.files = e.dataTransfer.files;
+        handleFileSelect(e.dataTransfer.files[0]);
+      }
+    });
+
+    analyzeBtn.addEventListener('click', async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      loader.classList.remove('hidden');
+      analyzeBtn.disabled = true;
+
+      const form = new FormData();
+      form.append('file', file);
+
+      try {
+        const res = await fetch('/predict', { method: 'POST', body: form });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Analysis failed');
+
+        // Populate Tactical Insight & KPIs
+        if (data.sentence) document.getElementById('insight-text').textContent = data.sentence;
+        if (data.duration !== undefined) document.getElementById('kpi-duration').textContent = `${data.duration}s`;
+        if (data.avg_conf !== undefined) document.getElementById('kpi-conf').textContent = `${(data.avg_conf * 100).toFixed(0)}%`;
+        if (data.changes_smoothed !== undefined) document.getElementById('kpi-changes').textContent = `${data.changes_smoothed}`;
+        if (data.frames !== undefined) document.getElementById('kpi-frames').textContent = data.frames;
+        if (data.csv) document.getElementById('csv-link').href = data.csv;
+
+        // Update Video & Chart URLs
+        if (data.video_url) mediaSources.video = data.video_url;
+        if (data.images) Object.assign(mediaSources, data.images);
+
+        // Render Zone Progress Bars
+        const bars = document.getElementById('zone-bars');
+        if (data.zones && data.zones.length) {
+          bars.innerHTML = data.zones.map(z => `
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="font-medium text-slate-200">${z.name}</span>
+                <span class="text-emerald-400 font-bold">${z.seconds}s (${z.percent}%)</span>
+              </div>
+              <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                <div class="bg-gradient-to-r from-emerald-500 to-teal-400 h-2 rounded-full" style="width: ${z.percent}%"></div>
+              </div>
+            </div>
+          `).join('');
+        } else if (data.seconds_per_zone) {
+          const totalSec = Object.values(data.seconds_per_zone).reduce((a, b) => a + b, 0) || 1;
+          bars.innerHTML = Object.entries(data.seconds_per_zone).map(([name, sec]) => {
+            const pct = ((sec / totalSec) * 100).toFixed(1);
+            return `
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="font-medium text-slate-200">${name}</span>
+                  <span class="text-emerald-400 font-bold">${sec}s (${pct}%)</span>
+                </div>
+                <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                  <div class="bg-gradient-to-r from-emerald-500 to-teal-400 h-2 rounded-full" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        switchTab('video');
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        loader.classList.add('hidden');
+        analyzeBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
