@@ -12,10 +12,9 @@ router = APIRouter()
 OUT_DIR, WINDOW = "outputs", 5
 _lock = threading.Lock()
 
-
 def _model():
     from backend import main as backend
-    return backend_main.model, getattr(backend_main, "IMGSZ", 640)
+    return backend.model, getattr(backend, "IMGSZ", 640)
 
 
 def _smooth(z, w):

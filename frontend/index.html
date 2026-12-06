@@ -257,6 +257,23 @@
         const res = await fetch('/predict', { method: 'POST', body: form });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || 'Analysis failed');
+        // Run additional analytics
+const analyticsForm = new FormData();
+analyticsForm.append('file', file);
+
+const analyticsRes = await fetch('/plus/analyze', {
+    method: 'POST',
+    body: analyticsForm
+});
+
+const analyticsData = await analyticsRes.json();
+
+if (!analyticsRes.ok) {
+    throw new Error(analyticsData.detail || 'Analytics failed');
+}
+
+// Combine prediction and analytics results
+Object.assign(data, analyticsData);
 
         // Populate Tactical Insight & KPIs
         if (data.sentence) document.getElementById('insight-text').textContent = data.sentence;
